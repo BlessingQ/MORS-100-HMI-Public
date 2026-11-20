@@ -7,7 +7,7 @@ BIN="$APP_ROOT/current/mors100_hmi"
 [[ -x "$BIN" ]] || { echo "[run] 앱이 설치되어 있지 않습니다: $BIN" >&2; sleep 30; exit 1; }
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-export MORS_CONFIG="${MORS_CONFIG:-/etc/mors100/config.yaml}"
+export MORS_CONFIG="${MORS_CONFIG:-/etc/mors100/site.json}"
 export MORS_APP_ROOT="${MORS_APP_ROOT:-$APP_ROOT}"
 export MORS_DATA_DIR="${MORS_DATA_DIR:-/var/lib/mors100}"
 export MORS_HEALTH_DIR="${MORS_HEALTH_DIR:-$APP_ROOT/health}"

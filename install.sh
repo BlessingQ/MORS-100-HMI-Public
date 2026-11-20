@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # MORS-100 HMI 설치 스크립트 — Raspberry Pi 5 / Raspberry Pi OS (64-bit, Desktop, Bookworm 이상)
-# (Methanics-HMI-Public install.sh 에서 옮김 — 지금은 뼈대: 앱 · 자동 시작 · 업데이트 · 관제 연결만)
+# (Methanics-HMI-Public install.sh 에서 옮김 — 앱 · 자동 시작 · 업데이트 · 관제 연결 · 시각 도우미)
 #
 # 하는 일:
 #   1. 필수 패키지 설치, 앱 사용자를 dialout 그룹에 추가, ModemManager 제거 (USB-RS485 변환기에 AT 명령을 보내지 않게)
 #   2. /opt/mors100 구성 (releases/, current -> 심볼릭 링크, bin/, downloads/, health/), 데이터 /var/lib/mors100
 #   3. GitHub Releases 에서 최신 앱 패키지 다운로드 + sha256 검증 + 설치 (--local <tar.gz> 로 대체 가능)
-#   4. /etc/mors100/config.yaml 설정 파일 배치 (이미 있으면 유지)
+#   4. /etc/mors100/site.json 현장 설정 배치 (config/site.example.json 복사 — 이미 있으면 유지, 관리자 PIN 이 있어 0640 · 앱 사용자 소유)
 #   5. 키오스크: 데스크톱 자동 로그인, 화면 꺼짐 방지
 #   6. systemd 사용자 서비스 -> 부팅 시 앱 자동 시작, 죽으면 5초 뒤 재시작 (멈춤 감지는 앱 안 감시)
 #   7. 자동 시작 보호 (root mors100-guard.service) -> 전원 급차단으로 유닛 파일이 비어도 부팅 때 복구
+#   8. 시각 도우미 /usr/local/sbin/mors100-timesync + sudoers (앱에서 NTP/RTC 전환 · 수동 시각 설정)
 #
 # 사용법:
 #   sudo ./install.sh                     # 최신 릴리스 설치
@@ -106,15 +107,16 @@ else
   fi
 fi
 
-# ── 4. 설정 파일 ─────────────────────────────────────────────────────────────
-if [[ ! -f "$CONF_DIR/config.yaml" ]]; then
-  log "설정 파일 생성: $CONF_DIR/config.yaml (config.example.yaml 복사)"
-  install -m 0640 "$SRC_DIR/config/config.example.yaml" "$CONF_DIR/config.yaml"
+# ── 4. 현장 설정 (site.json) ─────────────────────────────────────────────────
+# 앱이 읽고 고쳐 쓴다 (통신 포트 · 제어 인자 · 장치 연결 화면). 관리자 PIN 이 들어 있어 다른 사용자는 읽지 못하게 한다.
+if [[ ! -f "$CONF_DIR/site.json" ]]; then
+  log "현장 설정 생성: $CONF_DIR/site.json (site.example.json 복사 — 통신 포트는 앱 설정 → 통신 포트에서 배정)"
+  install -m 0640 "$SRC_DIR/config/site.example.json" "$CONF_DIR/site.json"
 else
-  log "설정 파일 유지: $CONF_DIR/config.yaml"
+  log "현장 설정 유지: $CONF_DIR/site.json"
 fi
-chown "$APP_USER":"$APP_USER" "$CONF_DIR/config.yaml"
-chmod 0640 "$CONF_DIR/config.yaml"
+chown "$APP_USER":"$APP_USER" "$CONF_DIR/site.json"
+chmod 0640 "$CONF_DIR/site.json"
 
 # ── 5. 키오스크 ──────────────────────────────────────────────────────────────
 if [[ $KIOSK -eq 1 ]] && command -v raspi-config >/dev/null; then
@@ -160,12 +162,19 @@ systemctl daemon-reload
 systemctl enable mors100-guard.service >/dev/null 2>&1 || warn "mors100-guard 활성화 실패"
 "$APP_ROOT/bin/mors100-guard" || true
 
+# ── 8. 시각 도우미 (root) ───────────────────────────────────────────────────
+log "시각 도우미 설치: /usr/local/sbin/mors100-timesync (앱 설정 → 시스템 → 시간 · RTC)"
+install -m 0755 -o root -g root "$SRC_DIR/scripts/mors100-timesync.sh" /usr/local/sbin/mors100-timesync
+printf '%s ALL=(root) NOPASSWD: /usr/local/sbin/mors100-timesync\n' "$APP_USER" > /etc/sudoers.d/mors100-timesync
+chmod 0440 /etc/sudoers.d/mors100-timesync
+visudo -cf /etc/sudoers.d/mors100-timesync >/dev/null || { rm -f /etc/sudoers.d/mors100-timesync; warn "sudoers 검증 실패 — 시간 설정 기능 비활성"; }
+
 sync   # 전원 급차단 대비
 
 echo
 log "설치 완료."
 echo "  앱 경로      : $APP_ROOT/current  ->  $(readlink -f "$APP_ROOT/current" 2>/dev/null || echo '(릴리스 없음)')"
-echo "  설정         : $CONF_DIR/config.yaml   (site_name · iot · update)"
+echo "  현장 설정    : $CONF_DIR/site.json   (통신 포트 · 장치 · 제어 인자 · 관리자 PIN · iot · update — 앱 설정 화면에서 바꿈)"
 echo "  데이터       : $DATA_DIR   (업데이트 기록 — 업데이트 · 롤백해도 유지)"
 echo "  로그         : journalctl --user -u mors100-hmi -f   (사용자 $APP_USER 로)"
 echo "  상태         : mors100-status"

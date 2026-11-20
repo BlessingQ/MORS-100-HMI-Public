@@ -2,7 +2,7 @@
 # 설치 · 실행 상태 요약
 set -uo pipefail
 APP_ROOT="${MORS_APP_ROOT:-/opt/mors100}"
-CONF=/etc/mors100/config.yaml
+CONF="${MORS_CONFIG:-/etc/mors100/site.json}"
 echo "=== MORS-100 HMI 상태 ==="
 echo "기기         : $(tr -d '\0' < /proc/device-tree/model 2>/dev/null || uname -m)"
 echo "현재 버전    : $(readlink -f "$APP_ROOT/current" 2>/dev/null | xargs -r basename || echo '(없음)')"
@@ -34,9 +34,14 @@ case "$unit_desc" in 정상) ;; *) echo "→ 복구: sudo mors100-guard   (또�
 echo "보호 서비스  : $(systemctl is-enabled mors100-guard.service 2>&1 | head -n 1)"
 echo
 echo "--- 관제 서버 ---"
-if [[ -f "$CONF" ]]; then
-  iot="$(sed -n '/^iot:/,/^[^ #]/p' "$CONF" | grep -E '^[[:space:]]+enabled:' | head -n1 | awk '{print $2}')"
-  echo "iot.enabled  : ${iot:-true(기본)}"
+if [[ -r "$CONF" ]]; then
+  # site.json — iot.enabled 가 없으면 Linux 기본 true, 서버 주소가 없으면 기본 주소
+  echo "iot.enabled  : $(jq -r 'if .iot.enabled == null then "true(기본)" else .iot.enabled end' "$CONF" 2>/dev/null || echo '(JSON 읽기 실패)')"
+  echo "서버 주소    : $(jq -r '.iot.server_url // "wss://iot.ionteclab.com/ws/device(기본)"' "$CONF" 2>/dev/null)"
+  echo "현장 ID      : $(jq -r '.site_id // "-"' "$CONF" 2>/dev/null)"
+  echo "통신 포트    : $(jq -r '[.buses | to_entries[] | "\(.key)=\(if (.value.port // "") == "" then "(미지정)" else .value.port end)"] | join(" · ")' "$CONF" 2>/dev/null)"
+elif [[ -f "$CONF" ]]; then
+  echo "(설정 파일을 읽을 수 없음 — 앱 사용자로 실행하세요: $CONF)"
 fi
 id_file="$HOME/iontec/state/identity.json"
 echo "장비 ID      : $(jq -r .device_id "$id_file" 2>/dev/null || echo '(아직 없음 — 앱이 처음 연결할 때 만듦)')"
