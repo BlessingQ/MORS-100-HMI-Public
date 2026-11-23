@@ -42,9 +42,9 @@ curl -fsSL https://raw.githubusercontent.com/BlessingQ/MORS-100-HMI-Public/main/
 
 | 방법 | 순서 |
 |---|---|
-| 현장 화면 | 「업데이트」 칸 → [업데이트 확인] → [받기] → [적용 (재시작)] |
+| 현장 화면 | 앱이 1시간마다 새 버전을 확인해 설정 탭에 표시 → 「업데이트」 칸 [다운로드] → [지금 적용] (바로 확인하려면 [업데이트 확인]) |
 | 원격 | 관제 대시보드 → 장비 → [업데이트] → 버전 선택 |
-| 자동 | 앱 설정 → 시스템 · 업데이트 [자동] (= `site.json` `update.auto: true`) → `check_interval_h` 마다 |
+| 자동 | 앱 설정 → 시스템 · 업데이트 [자동] (= `site.json` `update.auto: true`) → `check_interval_h`(기본 1시간)마다 확인 · 적용 |
 | 명령 | `mors100-fetch-release --activate` (최신) · `--tag v0.1.0 --activate` (되돌리기) · `mors100-rollback` |
 
 새 버전이 90초 안에 정상 기동하지 못하면 이전 버전으로 자동으로 돌아가고, 결과를 관제 서버에 보고합니다.
@@ -64,7 +64,7 @@ curl -fsSL https://raw.githubusercontent.com/BlessingQ/MORS-100-HMI-Public/main/
 | `dol53[]` · `hm100[]` | NH₃ 센서 (DOL 53, 출력제어기 SEN · ADC1 · ADC2) · pH 미터 (HM-100, ch3 ID 1 — 다르면 바꿈) |
 | `control` · `pumps` · `display` | 제어 인자 (NH₃ 경보 한계 · 재확인 주기 · 이동평균), 펌프 가동 · 정지 주기, 화면 (팬 단위 Hz/%) |
 | `iot.enabled` · `iot.server_url` | 관제 서버 연결 (없으면 Linux 에서 켬 · 기본 주소) |
-| `update.repo` · `auto` · `check_interval_h` · `channel` | 업데이트 저장소 · 자동 여부 · 주기 · `beta` 면 시험판도 |
+| `update.repo` · `auto` · `check_interval_h` · `channel` | 업데이트 저장소 · 자동 적용 여부 · 확인 주기 (시간, 기본 1) · `beta` 면 시험판도 |
 
 다른 경로를 쓰려면 서비스 환경변수 `MORS_CONFIG` 를 바꿉니다 (`config/mors100-hmi.service`).
 

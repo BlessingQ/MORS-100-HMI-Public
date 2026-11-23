@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 설치된 릴리스를 활성화한다: current 링크 교체 -> 앱 재시작 -> 헬스체크 대기.
 #   mors100-apply-update v1.2.0
-# 기동 60초 안에 health/boot_ok 가 갱신되지 않으면 이전 버전으로 되돌린다.
+# 기동 90초 안에 health/boot_ok 가 갱신되지 않으면 이전 버전으로 되돌린다.
 set -euo pipefail
 APP_ROOT="${MORS_APP_ROOT:-/opt/mors100}"
 VER="${1:-}"

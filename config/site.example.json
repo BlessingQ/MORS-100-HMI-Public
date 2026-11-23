@@ -36,5 +36,5 @@
     "circ_1_run_s": 600, "circ_1_rest_s": 0, "circ_2_run_s": 600, "circ_2_rest_s": 0
   },
   "iot": { "server_url": "wss://iot.ionteclab.com/ws/device" },
-  "update": { "repo": "BlessingQ/MORS-100-HMI-Public", "channel": "stable", "auto": false, "check_interval_h": 6 }
+  "update": { "repo": "BlessingQ/MORS-100-HMI-Public", "channel": "stable", "auto": false, "check_interval_h": 1 }
 }
