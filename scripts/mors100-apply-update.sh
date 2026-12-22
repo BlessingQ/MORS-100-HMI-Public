@@ -12,7 +12,8 @@ NEW="$APP_ROOT/releases/$VER"
 
 log() { printf '[update] %s\n' "$*"; }
 
-CUR="$(readlink -f "$APP_ROOT/current" 2>/dev/null || true)"
+# -e: 링크 대상이 실제로 있을 때만 (첫 설치처럼 current 가 없으면 빈 값 — previous 에 "current" 를 적지 않는다)
+CUR="$(readlink -e "$APP_ROOT/current" 2>/dev/null || true)"
 if [[ -n "$CUR" && "$CUR" != "$NEW" ]]; then
   basename "$CUR" > "$APP_ROOT/previous"
 fi
