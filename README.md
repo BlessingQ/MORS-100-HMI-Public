@@ -65,8 +65,37 @@ curl -fsSL https://raw.githubusercontent.com/BlessingQ/MORS-100-HMI-Public/main/
 | `control` · `pumps` · `display` | 제어 인자 (NH₃ 경보 한계 · 재확인 주기 · 이동평균), 펌프 가동 · 정지 주기, 화면 (팬 단위 Hz/%) |
 | `iot.enabled` · `iot.server_url` | 관제 서버 연결 (없으면 Linux 에서 켬 · 기본 주소) |
 | `update.repo` · `auto` · `check_interval_h` · `channel` | 업데이트 저장소 · 자동 적용 여부 · 확인 주기 (시간, 기본 1) · `beta` 면 시험판도 |
+| `web.*` | 원격 웹 (v0.2.5~, §5-1). `enabled` · `port` 8080 · `bind` 127.0.0.1 · `remote_control` 원격 조작 허용 · `public_url` 비우면 Tailscale 이름으로 자동 · `healthcheck_url` 에 healthchecks.io 핑 주소를 넣으면 Pi 꺼짐을 메일로 받음. 항목이 없는 예전 파일도 기본값(켜짐)으로 동작 |
 
 다른 경로를 쓰려면 서비스 환경변수 `MORS_CONFIG` 를 바꿉니다 (`config/mors100-hmi.service`).
+
+### 5-1. 원격 웹 (Tailscale Funnel — 무료, 포트포워딩 불필요)
+
+v0.2.5 부터 앱이 `127.0.0.1:8080` 에서 HMI 와 같은 화면을 냅니다. 휴대폰 · PC 브라우저로 보고, 권한이 있는 계정은 조작하고, 알람을 휴대폰 알림으로 받습니다. 밖에서 접속하려면 Pi 터미널에서 한 번만:
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sudo sh
+sudo tailscale up --hostname=mors100 --operator=$USER   # 나오는 링크로 로그인
+tailscale funnel --bg 8080                              # 처음엔 Funnel 허용 링크가 나옴 → 승인
+tailscale funnel status                                 # https://mors100.<tailnet>.ts.net (Funnel on)
+```
+
+1. Tailscale 관리 콘솔 → Machines → `mors100` → **Disable key expiry** (안 하면 180일 뒤 접속이 끊깁니다). Funnel 은 재부팅 뒤에도 저절로 다시 켜집니다.
+2. 앱 **설정 → 시스템 · 업데이트 → 원격 웹** 줄의 6자리 **설정 코드**를 확인합니다 (`/var/lib/mors100/web_setup_code.txt` 에도 있음).
+3. 브라우저로 위 주소를 열고 설정 코드로 **첫 관리자**를 만듭니다. 주소는 누구나 열 수 있으므로 Funnel 을 켠 뒤 바로 만들고, 비밀번호는 길게 정하세요.
+4. 다른 사람은 웹에서 가입 신청 → 관리자가 보기 · 조작 · 관리자 가운데 골라 승인합니다.
+5. 휴대폰에서 [알람 켜기] 를 누릅니다. 아이폰은 Safari 에서 「홈 화면에 추가」 한 뒤 그 아이콘으로 열어야 알림이 됩니다.
+
+| 계정 | 할 수 있는 일 |
+|---|---|
+| 보기 | 화면 · 이력 보기, 알람 받기 |
+| 조작 | + 모드 전환, 수동 모드에서 팬 · 펌프, 알람 확인 |
+| 관리자 | + 제어 인자 저장, 트립 리셋, 모터 배선 · 캐리어, 계정 관리, 조작 이력 |
+
+- 현장에서 막기: 같은 줄의 **원격 조작 허용 / 차단** (관리자 PIN). 차단하면 웹은 보기만 됩니다.
+- 사람이 한 조작은 현장 · 원격 모두 누가 했는지와 함께 이력에 1년 남습니다.
+- 계정은 `/var/lib/mors100/web_auth.json`, 알림 등록은 `web_push.json` — 업데이트해도 유지됩니다.
+- 밖에 내보내기 끄기: `tailscale funnel --https=443 off`
 
 ## 6. 운영 명령
 
@@ -80,5 +109,5 @@ curl -fsSL https://raw.githubusercontent.com/BlessingQ/MORS-100-HMI-Public/main/
 
 ## 7. 릴리스 패키지 규격
 
-`mors100-hmi-linux-arm64-vX.Y.Z.tar.gz` + 같은 이름 `.sha256`. tar 안: `bundle/mors100_hmi` (실행 파일) · `bundle/lib` · `bundle/data` · `manifest.json`.
+`mors100-hmi-linux-arm64-vX.Y.Z.tar.gz` + 같은 이름 `.sha256`. tar 안: `bundle/mors100_hmi` (실행 파일) · `bundle/lib` · `bundle/data` · `bundle/web` (원격 웹, v0.2.5~) · `manifest.json`.
 `vX.Y.Z-beta.N` 은 prerelease 로 올라가 `update.channel: beta` 기기만 받습니다.
