@@ -15,6 +15,7 @@ rm -f "$U/mors100-hmi.service" "$U/default.target.wants/mors100-hmi.service"
 systemctl disable --now mors100-guard.service 2>/dev/null || true
 rm -f /etc/systemd/system/mors100-guard.service /usr/local/sbin/mors100-guard
 rm -f /usr/local/sbin/mors100-timesync /etc/sudoers.d/mors100-timesync
+rm -f /etc/polkit-1/rules.d/45-mors100-wifi.rules
 for s in status fetch-release apply-update rollback; do rm -f "/usr/local/bin/mors100-$s"; done
 rm -f "$APP_HOME/.local/share/applications/mors100-start.desktop" "$APP_HOME/Desktop/mors100-start.desktop"
 rm -rf /opt/mors100

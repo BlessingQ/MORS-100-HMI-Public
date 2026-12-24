@@ -11,6 +11,7 @@
 #   6. systemd 사용자 서비스 -> 부팅 시 앱 자동 시작, 죽으면 5초 뒤 재시작 (멈춤 감지는 앱 안 감시)
 #   7. 자동 시작 보호 (root mors100-guard.service) -> 전원 급차단으로 유닛 파일이 비어도 부팅 때 복구
 #   8. 시각 도우미 /usr/local/sbin/mors100-timesync + sudoers (앱에서 NTP/RTC 전환 · 수동 시각 설정)
+#   9. Wi-Fi 권한 /etc/polkit-1/rules.d/45-mors100-wifi.rules (앱에서 Wi-Fi 설정 — 앱 사용자에게만, sudo 없이)
 #
 # 사용법:
 #   sudo ./install.sh                     # 최신 릴리스 설치
@@ -37,7 +38,7 @@ while [[ $# -gt 0 ]]; do
     --user) APP_USER="$2"; shift 2 ;;
     --no-kiosk) KIOSK=0; shift ;;
     --keep-modemmanager) KEEP_MM=1; shift ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "알 수 없는 옵션: $1" >&2; exit 1 ;;
   esac
 done
@@ -168,6 +169,28 @@ install -m 0755 -o root -g root "$SRC_DIR/scripts/mors100-timesync.sh" /usr/loca
 printf '%s ALL=(root) NOPASSWD: /usr/local/sbin/mors100-timesync\n' "$APP_USER" > /etc/sudoers.d/mors100-timesync
 chmod 0440 /etc/sudoers.d/mors100-timesync
 visudo -cf /etc/sudoers.d/mors100-timesync >/dev/null || { rm -f /etc/sudoers.d/mors100-timesync; warn "sudoers 검증 실패 — 시간 설정 기능 비활성"; }
+
+# ── 9. Wi-Fi 권한 (polkit) ──────────────────────────────────────────────────
+WIFI_RULE=/etc/polkit-1/rules.d/45-mors100-wifi.rules
+log "Wi-Fi 권한 설치: $WIFI_RULE (앱 설정 → Wi-Fi)"
+if [[ -d /etc/polkit-1/rules.d ]]; then
+  cat > "$WIFI_RULE" <<EOF_RULE
+// MORS-100 HMI: 앱 사용자가 화면에서 Wi-Fi 를 찾고 바꾸고 지울 수 있게 (install.sh 가 만듦)
+polkit.addRule(function(action, subject) {
+  var allowed = [
+    "org.freedesktop.NetworkManager.network-control",
+    "org.freedesktop.NetworkManager.wifi.scan",
+    "org.freedesktop.NetworkManager.enable-disable-wifi",
+    "org.freedesktop.NetworkManager.settings.modify.system"
+  ];
+  if (subject.user === "$APP_USER" && allowed.indexOf(action.id) >= 0) return polkit.Result.YES;
+});
+EOF_RULE
+  chown root:root "$WIFI_RULE"
+  chmod 0644 "$WIFI_RULE"
+else
+  warn "polkit 규칙 폴더가 없습니다 — 앱에서 Wi-Fi 설정이 「권한 없음」이 될 수 있습니다"
+fi
 
 sync   # 전원 급차단 대비
 

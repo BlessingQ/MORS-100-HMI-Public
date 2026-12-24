@@ -27,6 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/BlessingQ/MORS-100-HMI-Public/main/
    - GitHub **Releases 의 최신 패키지**를 받아 **sha256 검증** 후 설치
    - `/etc/mors100/site.json` 현장 설정 생성 (이미 있으면 유지)
    - 시각 도우미 `/usr/local/sbin/mors100-timesync` + sudoers (앱에서 NTP ↔ RTC 전환 · 수동 시각 설정)
+   - Wi-Fi 권한 `/etc/polkit-1/rules.d/45-mors100-wifi.rules` (앱 설정 → Wi-Fi). 이미 설치된 Pi 는 앱 업데이트로 들어가지 않으므로 `sudo ./install.sh` 를 한 번 다시 실행
    - 데스크톱 **자동 로그인**, **화면 꺼짐 방지**
    - **systemd 사용자 서비스** → 부팅 시 앱 자동 시작, 죽으면 5초 뒤 재시작
 3. `sudo reboot` → 자동 로그인 → 앱이 전체화면으로 시작
